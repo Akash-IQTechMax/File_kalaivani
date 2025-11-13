@@ -21,6 +21,9 @@ st.set_page_config(
 # ======================================================
 st.markdown("""
 <style>
+    /* ======================================================
+       🌸 APP BACKGROUND & GLOBAL STYLES
+       ====================================================== */
     .stApp {
         background: linear-gradient(135deg, #FDFCFB 0%, #E2D1C3 100%);
     }
@@ -30,6 +33,9 @@ st.markdown("""
         font-family: 'Segoe UI', sans-serif;
     }
 
+    /* ======================================================
+       🔹 SECTION HEADERS
+       ====================================================== */
     .section-header {
         background: linear-gradient(90deg, #ff7e5f, #feb47b);
         color: white;
@@ -41,6 +47,9 @@ st.markdown("""
         box-shadow: 0 4px 8px rgba(0,0,0,0.1);
     }
 
+    /* ======================================================
+       🟩 BUTTONS
+       ====================================================== */
     .stButton>button {
         background: linear-gradient(135deg, #43cea2, #185a9d);
         color: white !important;
@@ -56,6 +65,9 @@ st.markdown("""
         transform: scale(1.02);
     }
 
+    /* ======================================================
+       📊 METRIC STYLING
+       ====================================================== */
     div[data-testid="stMetricValue"] {
         color: #e63946;
         font-weight: bold;
@@ -65,8 +77,30 @@ st.markdown("""
         color: #1d3557;
     }
 
+    /* ======================================================
+       💬 CHAT MESSAGES
+       ====================================================== */
+    [data-testid="stChatMessage"] {
+        border-radius: 12px !important;
+        padding: 0.8rem;
+        background: #ffffffa0;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    }
+
+    /* ======================================================
+       📋 DATAFRAME STYLING
+       ====================================================== */
+    .stDataFrame {
+        border-radius: 10px;
+        overflow: hidden;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+
+    /* ======================================================
+       📂 FILE UPLOADER STYLING
+       ====================================================== */
     [data-testid="stFileUploaderDropzone"] {
-        background-color: #ffb6c1 !important;
+        background-color: #ffb6c1 !important;      /* Light pink */
         border: 2px dashed white !important;
         border-radius: 12px !important;
         color: white !important;
@@ -77,17 +111,39 @@ st.markdown("""
     }
 
     [data-testid="stFileUploaderDropzone"]:hover {
-        background-color: #ffa6b6 !important;
+        background-color: #ffa6b6 !important;      /* Slightly darker hover */
     }
 
-    .chat-message-container {
-        background: #ffffff;
-        border-radius: 12px;
-        padding: 1rem;
-        margin: 0.5rem 0;
-        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
-        border-left: 4px solid #43cea2;
+    /* Browse button inside uploader */
+    [data-testid="stBaseButton-secondary"] {
+        background-color: white !important;
+        color: #ff6699 !important;
+        border: none !important;
+        border-radius: 8px !important;
+        font-weight: 600 !important;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.15);
     }
+
+    [data-testid="stBaseButton-secondary"]:hover {
+        background-color: #ffe6ef !important;
+    }
+
+    /* ======================================================
+       🌈 SELECTED TEXT STYLING
+       ====================================================== */
+    .st-emotion-cache-qiev7j.etx0m6x1,
+    .st-cj.st-cn {
+        background: none !important;
+        color: #ffffff !important;
+        font-weight: 600 !important;
+        font-size: 0.9rem !important;
+        letter-spacing: 0.5px !important;
+        text-transform: uppercase !important;
+        padding: 0.3rem 0.7rem !important;
+        border-radius: 6px !important;
+        text-shadow: 0 0 6px rgba(255, 255, 255, 0.3);
+    }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -125,14 +181,10 @@ st.markdown("<div class='section-header'>📂 Upload Your Data</div>", unsafe_al
 uploaded = st.file_uploader("Upload Excel file", type=["xlsx"], label_visibility="collapsed")
 
 if uploaded:
-    try:
-        xls = pd.ExcelFile(uploaded)
-        sheet_names = xls.sheet_names
-        st.session_state.df_sheets = {name: pd.read_excel(xls, sheet_name=name) for name in sheet_names}
-        st.success(f"✅ Uploaded Excel file with **{len(sheet_names)}** sheet(s).")
-    except Exception as e:
-        st.error(f"❌ Error reading file: {e}")
-        st.stop()
+    xls = pd.ExcelFile(uploaded)
+    sheet_names = xls.sheet_names
+    st.session_state.df_sheets = {name: pd.read_excel(xls, sheet_name=name) for name in sheet_names}
+    st.success(f"✅ Uploaded Excel file with **{len(sheet_names)}** sheet(s).")
 else:
     if "df_sheets" not in st.session_state:
         st.info("📎 Upload an Excel file to begin analysis.")
@@ -152,7 +204,7 @@ scope = st.radio("📊 Analyze:", ["Selected Sheet Only", "All Sheets Combined"]
 if scope == "All Sheets Combined":
     df = pd.concat(st.session_state.df_sheets.values(), ignore_index=True)
 else:
-    df = df_preview.copy()
+    df = df_preview
 
 df.columns = df.columns.str.strip()
 
@@ -188,330 +240,386 @@ if amt_col:
 else:
     colC.metric("Total Amount (₹)", "Not Found")
 
+st.dataframe(df.head(10), use_container_width=True)
+
 # ======================================================
 # ⚙️ UTILITY FUNCTIONS
 # ======================================================
 def try_parse_json_from_text(text: str) -> Any:
-    """Improved JSON parsing with better error handling"""
     if not text or not text.strip():
-        return {"analysis": "No response generated", "query": "none", "chart": "none", "x": "none", "y": "none"}
-    
-    text = text.strip()
-    
-    # Extract JSON from code blocks
-    if "```json" in text:
-        text = text.split("```json")[1].split("```")[0].strip()
-    elif "```" in text:
-        text = text.split("```")[1].split("```")[0].strip()
-    
-    # Find JSON object
-    start_idx = text.find('{')
-    end_idx = text.rfind('}')
-    
-    if start_idx != -1 and end_idx != -1 and end_idx > start_idx:
-        json_str = text[start_idx:end_idx+1]
-        try:
-            return json.loads(json_str)
-        except json.JSONDecodeError:
-            # Try to fix common JSON issues
-            json_str = re.sub(r',\s*}', '}', json_str)  # Remove trailing commas
-            json_str = re.sub(r',\s*]', ']', json_str)
-            try:
-                return json.loads(json_str)
-            except:
-                pass
-    
-    # Fallback: return as analysis text
-    return {"analysis": text, "query": "none", "chart": "none", "x": "none", "y": "none"}
+        raise ValueError("Empty text")
+    t = text.strip()
+    if "```" in t:
+        t = t.split("```")
+        t = max(t, key=len)
+    if "{" in t:
+        t = t[t.find("{"):]
+    if "}" in t:
+        t = t[:t.rfind("}") + 1]
+    return json.loads(t)
 
 def safe_eval(expr: str, df: pd.DataFrame):
-    """Safe evaluation of pandas expressions"""
     allowed_names = {"df": df, "pd": pd, "np": np}
-    try:
-        return eval(expr, {"__builtins__": {}}, allowed_names)
-    except Exception as e:
-        raise ValueError(f"Expression evaluation failed: {e}")
+    return eval(expr, {"__builtins__": {}}, allowed_names)
 
-def create_basic_analysis(df, vol_col, amt_col, client_col, vehicle_col):
-    """Create basic analysis when Gemini fails"""
-    analysis_parts = []
-    
-    if vol_col and amt_col:
-        total_volume = df[vol_col].sum()
-        total_amount = df[amt_col].sum()
-        analysis_parts.append(f"Total Fuel Volume: {total_volume:,.2f} L")
-        analysis_parts.append(f"Total Purchase Amount: ₹{total_amount:,.2f}")
-    
-    if client_col:
-        unique_clients = df[client_col].nunique()
-        analysis_parts.append(f"Unique Clients: {unique_clients}")
-    
-    if vehicle_col:
-        unique_vehicles = df[vehicle_col].nunique()
-        analysis_parts.append(f"Unique Vehicles: {unique_vehicles}")
-    
-    return " | ".join(analysis_parts)
+def display_result(val):
+    if isinstance(val, pd.DataFrame):
+        st.dataframe(val, use_container_width=True)
+    elif isinstance(val, (pd.Series, np.ndarray, list, tuple)):
+        st.write(val)
+    else:
+        st.write(str(val))
 
 # ======================================================
-# 💬 CHAT INTERFACE - IMPROVED VERSION
+# 💬 CHAT INTERFACE
 # ======================================================
 st.markdown("<div class='section-header'>💬 Ask Anything About Your Data</div>", unsafe_allow_html=True)
-
-# Initialize chat history with improved structure
-if "chat" not in st.session_state:
-    st.session_state.chat = []
-
-if "analysis_results" not in st.session_state:
-    st.session_state.analysis_results = {}
 
 # ======================================================
 # 📝 HOW TO ASK QUESTIONS GUIDE
 # ======================================================
-with st.expander("🎯 **HOW TO ASK QUESTIONS - READ THIS FIRST**", expanded=False):
+with st.expander("🎯 **HOW TO ASK QUESTIONS - READ THIS FIRST**", expanded=True):
     st.markdown("""
     ### ✅ **WHAT WORKS WELL:**
-    - **Summary Questions:** "Total fuel volume and purchase amount"
-    - **Ranking:** "Top 10 clients by purchase amount"  
-    - **Filtering:** "Transactions above ₹10,000"
-    - **Grouping:** "Fuel volume by vehicle"
-    - **Exploration:** "List all unique vehicles"
 
-    ### ❌ **WHAT WON'T WORK:**
-    - **Complex Calculations:** "Calculate profit margins"
-    - **External Data:** "Compare with market rates"
-    - **Predictions:** "Next month's sales"
-    - **Subjective Advice:** "Which client is most valuable?"
+    **1. 📊 AGGREGATION & SUMMARY QUESTIONS:**
+    - "Show top 10 clients by total amount"
+    - "What is the total fuel volume by vehicle?"
+    - "List all unique customers"
+    - "Average transaction amount per client"
+
+    **2. 🔍 FILTERING & SEGMENTATION:**
+    - "Show transactions above ₹5000"
+    - "Filter records for client 'ABC Corp'"
+    - "Show data for the last 30 days"
+    - "Vehicles with fuel consumption > 100 litres"
+
+    **3. 📈 TREND ANALYSIS:**
+    - "Monthly fuel consumption trend"
+    - "Daily transaction amounts over time"
+    - "Compare vehicle performance by fuel usage"
+
+    **4. 🏆 RANKING & COMPARISON:**
+    - "Top 5 highest transactions"
+    - "Rank vehicles by total fuel used"
+    - "Compare client spending patterns"
+
+    **5. 📋 BASIC DATA OPERATIONS:**
+    - "List all vehicle numbers"
+    - "Show unique customer names"
+    - "Count transactions per day"
+
+    ### ❌ **WHAT WON'T WORK WELL:**
+
+    **1. 🚫 COMPLEX CALCULATIONS:**
+    - "Calculate profit margin for each transaction" ❌
+    - "Predict next month's fuel consumption" ❌
+    - "Create cash flow statement" ❌
+
+    **2. 🚫 EXTERNAL DATA REQUESTS:**
+    - "Compare with industry averages" ❌
+    - "Get current fuel prices" ❌
+    - "Check vehicle maintenance history" ❌
+
+    **3. 🚫 SUBJECTIVE ANALYSIS:**
+    - "Which client is most valuable?" ❌
+    - "Should we buy more trucks?" ❌
+    - "Is our fuel efficiency good?" ❌
+
+    **4. 🚫 DATA MODIFICATION:**
+    - "Add a new column for discounts" ❌
+    - "Update customer addresses" ❌
+    - "Delete old records" ❌
+
+    **5. 🚫 TIME TRAVEL QUESTIONS:**
+    - "What will be sales next month?" ❌
+    - "Forecast future trends" ❌
+
+    ### 💡 **PRO TIPS:**
+    - Use **specific column names** from your data
+    - Ask for **aggregations** (sum, average, count)
+    - Request **filtering** based on existing columns
+    - Use **comparison** and **ranking** questions
+    - Stick to **data that exists** in your uploaded file
     """)
 
-st.caption("💡 Try: *'Top 10 clients by amount'*, *'Fuel usage by vehicle'*, *'Monthly trends'*")
+st.caption("💡 Try questions like: *'Top 10 clients by amount'*, *'Fuel usage trend over time'*, *'Compare vehicles by litres'*")
 
-# ======================================================
-# 🗨️ IMPROVED CHAT DISPLAY
-# ======================================================
-st.markdown("### 💭 Conversation History")
-
-for i, msg in enumerate(st.session_state.chat):
-    with st.container():
-        st.markdown(f"<div class='chat-message-container'>", unsafe_allow_html=True)
-        
-        if msg["role"] == "user":
-            st.markdown(f"**👤 You:** {msg['content']}")
-        else:
-            st.markdown(f"**🤖 Assistant:** {msg['content']}")
-            
-            # Show saved analysis results if available
-            if i in st.session_state.analysis_results:
-                result_data = st.session_state.analysis_results[i]
-                
-                # Show metrics if available
-                if "metrics" in result_data:
-                    cols = st.columns(3)
-                    if "total_volume" in result_data["metrics"] and result_data["metrics"]["total_volume"]:
-                        cols[0].metric("Fuel Volume", f"{result_data['metrics']['total_volume']:,.0f} L")
-                    if "total_amount" in result_data["metrics"] and result_data["metrics"]["total_amount"]:
-                        cols[1].metric("Purchase Amount", f"₹{result_data['metrics']['total_amount']:,.0f}")
-                    if "total_records" in result_data["metrics"]:
-                        cols[2].metric("Records", f"{result_data['metrics']['total_records']:,}")
-        
-        st.markdown("</div>", unsafe_allow_html=True)
-
-# Clear chat button
-if st.button("🧹 Clear Chat History"):
+if "chat" not in st.session_state:
     st.session_state.chat = []
-    st.session_state.analysis_results = {}
+
+for msg in st.session_state.chat:
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
+
+if st.button("🧹 Clear Chat"):
+    st.session_state.chat = []
     st.experimental_rerun()
 
-# ======================================================
-# 💬 CHAT INPUT AND PROCESSING
-# ======================================================
 ask = st.chat_input("Type your data question...")
 
 if ask:
-    # Add user message to chat
     st.session_state.chat.append({"role": "user", "content": ask})
-    
-    with st.chat_message("assistant"):
-        with st.spinner("🤖 Analyzing your data..."):
-            try:
-                # Prepare column context
-                column_hints = []
-                if vol_col: column_hints.append(f"- fuel volume: {vol_col}")
-                if amt_col: column_hints.append(f"- total amount: {amt_col}")
-                if date_col: column_hints.append(f"- date: {date_col}")
-                if client_col: column_hints.append(f"- client: {client_col}")
-                if vehicle_col: column_hints.append(f"- vehicle: {vehicle_col}")
-                column_hint_text = "\n".join(column_hints)
+    with st.chat_message("user"):
+        st.markdown(ask)
 
-                prompt = f"""
-You are a helpful data analyst assistant. The dataset has these columns: {', '.join(df.columns)}.
+    with st.chat_message("assistant"):
+        with st.spinner("🤖 Analyzing your dataset..."):
+
+            # ======================================================
+            # DYNAMIC COLUMN CONTEXT
+            # ======================================================
+            column_hints = []
+            if vol_col: column_hints.append(f"- fuel volume: {vol_col}")
+            if amt_col: column_hints.append(f"- total amount: {amt_col}")
+            if date_col: column_hints.append(f"- date: {date_col}")
+            if client_col: column_hints.append(f"- client: {client_col}")
+            if vehicle_col: column_hints.append(f"- vehicle: {vehicle_col}")
+            column_hint_text = "\n".join(column_hints)
+
+            prompt = f"""
+You are a helpful data analyst assistant. The dataset uploaded has these columns:
+{', '.join(df.columns)}.
 
 Detected important columns:
 {column_hint_text}
 
-User question: "{ask}"
+The user asked: "{ask}"
 
-Return ONLY a JSON object with these keys:
-- analysis: short explanation (1-2 sentences)
-- query: pandas expression that returns DataFrame/Series
-- chart: "bar", "line", "pie", or "none"
-- x: column for x-axis or "none"
-- y: column for y-axis or "none"
+Your job:
+1) First understand what the user wants - aggregation, filtering, comparison, or trend analysis.
+2) Return ONLY a JSON object (no other text) with these keys:
+   - analysis : short natural language explanation (1-2 sentences)
+   - query : a pandas expression that returns a DataFrame or Series
+             Examples: 
+             "df.groupby('Client')['Amount'].sum().reset_index()"
+             "df[['Product Volume','Purchase Amount']].sum()"
+             "df.query('Amount > 1000')"
+             NEVER return raw numpy values or tuples.
+   - chart : one of "bar", "line", "pie", "none"
+   - x : column name for x-axis (or "none")
+   - y : column name for y-axis (or "none")
 
-IMPORTANT: The query must return a DataFrame or Series, not raw values.
-Examples:
-- "df.groupby('Client')['Amount'].sum().reset_index()"
-- "df[['Volume','Amount']].sum().to_frame().T"
-- "df.query('Amount > 1000')"
+CRITICAL: Always return proper pandas operations, not raw values. The query should return data that can be displayed in a table or chart.
 
-JSON Response:
+If you cannot produce a valid JSON, respond with a plain English sentence only.
 """
 
-                # Get Gemini response
+            try:
                 response = model.generate_content(prompt)
                 raw_output = response.text.strip()
-                
-                # Parse response
-                parsed = try_parse_json_from_text(raw_output)
-                
-                analysis = parsed.get("analysis", "Analysis completed")
+                try:
+                    parsed = try_parse_json_from_text(raw_output)
+                except:
+                    parsed = {"analysis": raw_output, "query": "none", "chart": "none", "x": "none", "y": "none"}
+
+                analysis = parsed.get("analysis", "")
                 query = parsed.get("query", "none")
                 chart = parsed.get("chart", "none")
                 x_col = parsed.get("x", "none")
                 y_col = parsed.get("y", "none")
 
-                # Display analysis
-                st.markdown(f"**📊 Analysis:** {analysis}")
+                st.markdown(f"** Analysis:** {analysis}")
 
-                # Execute query and display results
+                # ======================================================
+                # EXECUTE QUERY - IMPROVED VERSION
+                # ======================================================
                 filtered_df = df.copy()
-                executed_successfully = False
-                result_data = None
+                executed = False
+                result_val = None
 
                 if query and query.lower() != "none":
+                    # Improved detection of expression types
+                    expr_flags = ["df[", "df.", "groupby(", "reset_index", ".unique(", ".agg(", ".mean(", ".sum(", ".count(", "np."]
+                    is_expr = any(flag in query for flag in expr_flags)
+                    is_simple = any(op in query for op in ["==", ">", "<", " in "]) and not is_expr
+                    is_tuple_like = query.strip().startswith("(") and "," in query and "np.float" in query
+
                     try:
-                        result = safe_eval(query, df)
-                        
-                        st.markdown("### 📋 Results")
-                        
-                        if isinstance(result, (pd.DataFrame, pd.Series)):
-                            if isinstance(result, pd.Series):
-                                # Convert series to dataframe for better display
-                                result = result.reset_index()
-                                result.columns = ['Category', 'Value']
+                        if is_simple:
+                            filtered_df = df.query(query)
+                            st.markdown("### 📋 Filtered Data")
+                            st.dataframe(filtered_df, use_container_width=True)
+                            executed = True
+                        elif is_tuple_like:
+                            # Handle the problematic tuple response
+                            st.warning("⚠️ Gemini returned raw values instead of proper analysis. Let me fix this...")
                             
-                            st.dataframe(result, use_container_width=True)
-                            filtered_df = result if isinstance(result, pd.DataFrame) else filtered_df
-                            executed_successfully = True
+                            # Create a proper summary table
+                            if vol_col and amt_col:
+                                summary_data = {
+                                    'Metric': ['Total Fuel Volume (L)', 'Total Purchase Amount (₹)'],
+                                    'Value': [df[vol_col].sum(), df[amt_col].sum()]
+                                }
+                                summary_df = pd.DataFrame(summary_data)
+                                st.markdown("### 📊 Summary Metrics")
+                                st.dataframe(summary_df, use_container_width=True)
+                                
+                                # Also show as metrics
+                                col1, col2 = st.columns(2)
+                                with col1:
+                                    st.metric("Total Fuel Volume", f"{df[vol_col].sum():,.2f} L")
+                                with col2:
+                                    st.metric("Total Purchase Amount", f"₹{df[amt_col].sum():,.2f}")
+                                
+                                executed = True
+                        elif is_expr:
+                            result_val = safe_eval(query, df)
+                            st.markdown("### 📋 Result")
                             
-                        else:
-                            st.warning("Query didn't return a DataFrame/Series. Showing basic analysis.")
+                            # Better handling of different result types
+                            if isinstance(result_val, tuple) and all(isinstance(x, (np.number, float, int)) for x in result_val):
+                                # Handle tuple of numbers (the problematic case)
+                                st.warning("⚠️ Raw values detected. Creating proper summary...")
+                                if vol_col and amt_col:
+                                    summary_data = {
+                                        'Metric': ['Total Fuel Volume (L)', 'Total Purchase Amount (₹)'],
+                                        'Value': [df[vol_col].sum(), df[amt_col].sum()]
+                                    }
+                                    summary_df = pd.DataFrame(summary_data)
+                                    st.dataframe(summary_df, use_container_width=True)
+                            else:
+                                display_result(result_val)
                             
+                            executed = True
                     except Exception as e:
-                        st.warning(f"Query execution failed: {e}")
+                        st.warning(f"⚠️ Query execution failed: {e}")
+                        # Fallback to basic analysis
+                        if vol_col and amt_col:
+                            st.info("🔄 Showing basic summary instead...")
+                            summary_data = {
+                                'Metric': ['Total Fuel Volume (L)', 'Total Purchase Amount (₹)'],
+                                'Value': [df[vol_col].sum(), df[amt_col].sum()]
+                            }
+                            summary_df = pd.DataFrame(summary_data)
+                            st.dataframe(summary_df, use_container_width=True)
+                            executed = True
 
-                if not executed_successfully:
-                    # Show basic data preview
-                    st.markdown("### 📋 Data Preview")
-                    st.dataframe(df.head(10), use_container_width=True)
-                    filtered_df = df
+                if not executed:
+                    st.markdown("### 📋 Data (Preview)")
+                    st.dataframe(filtered_df.head(15), use_container_width=True)
 
-                # Create visualizations
+                # ======================================================
+                # VISUALIZATION - IMPROVED VERSION
+                # ======================================================
                 try:
                     if chart != "none" and x_col in filtered_df.columns and y_col in filtered_df.columns:
                         st.markdown("### 📈 Visualization")
+                        color_theme = px.colors.sequential.Sunset
                         if chart == "bar":
-                            fig = px.bar(filtered_df, x=x_col, y=y_col, title=f"{y_col} by {x_col}")
+                            fig = px.bar(filtered_df, x=x_col, y=y_col, color=x_col, color_discrete_sequence=color_theme,
+                                         title=f"{y_col} by {x_col}")
                         elif chart == "line":
-                            fig = px.line(filtered_df, x=x_col, y=y_col, title=f"{y_col} over {x_col}")
+                            fig = px.line(filtered_df, x=x_col, y=y_col, markers=True,
+                                          color_discrete_sequence=color_theme, title=f"{y_col} over {x_col}")
                         elif chart == "pie":
-                            fig = px.pie(filtered_df, names=x_col, values=y_col, title=f"{y_col} distribution")
+                            fig = px.pie(filtered_df, names=x_col, values=y_col, title=f"{y_col} by {x_col}",
+                                         color_discrete_sequence=color_theme)
                         st.plotly_chart(fig, use_container_width=True)
                     else:
-                        # Auto-generate useful charts
-                        if vol_col and vehicle_col and vehicle_col in filtered_df.columns:
-                            top_vehicles = filtered_df.groupby(vehicle_col)[vol_col].sum().nlargest(10)
-                            if len(top_vehicles) > 0:
-                                fig = px.bar(top_vehicles, title="Top Vehicles by Fuel Volume",
-                                           labels={'value': 'Fuel Volume (L)', 'index': 'Vehicle'})
+                        # Auto-suggest charts based on available columns
+                        st.info("📊 No chart suggested. Creating automatic visualization...")
+                        
+                        # Create automatic charts based on common patterns
+                        if vol_col and amt_col:
+                            col1, col2 = st.columns(2)
+                            
+                            with col1:
+                                # Top 10 vehicles by fuel volume
+                                if vehicle_col and vehicle_col in df.columns:
+                                    top_vehicles = df.groupby(vehicle_col)[vol_col].sum().nlargest(10)
+                                    if len(top_vehicles) > 0:
+                                        fig1 = px.bar(x=top_vehicles.index, y=top_vehicles.values,
+                                                    title=f"Top 10 Vehicles by Fuel Volume",
+                                                    labels={'x': 'Vehicle', 'y': 'Total Fuel (L)'},
+                                                    color=top_vehicles.values,
+                                                    color_continuous_scale='sunset')
+                                        st.plotly_chart(fig1, use_container_width=True)
+                                else:
+                                    st.info("No vehicle column found for chart")
+                            
+                            with col2:
+                                # Top 10 clients by amount
+                                if client_col and client_col in df.columns:
+                                    top_clients = df.groupby(client_col)[amt_col].sum().nlargest(10)
+                                    if len(top_clients) > 0:
+                                        fig2 = px.bar(x=top_clients.index, y=top_clients.values,
+                                                    title=f"Top 10 Clients by Purchase Amount",
+                                                    labels={'x': 'Client', 'y': 'Total Amount (₹)'},
+                                                    color=top_clients.values,
+                                                    color_continuous_scale='sunset')
+                                        st.plotly_chart(fig2, use_container_width=True)
+                                else:
+                                    st.info("No client column found for chart")
+                        
+                        elif date_col and (vol_col or amt_col):
+                            # Time series chart if date column exists
+                            try:
+                                df_date = df.copy()
+                                df_date[date_col] = pd.to_datetime(df_date[date_col])
+                                if vol_col:
+                                    monthly_volume = df_date.groupby(df_date[date_col].dt.to_period('M'))[vol_col].sum()
+                                    if len(monthly_volume) > 0:
+                                        fig = px.line(x=monthly_volume.index.astype(str), y=monthly_volume.values,
+                                                    title="Monthly Fuel Volume Trend",
+                                                    labels={'x': 'Month', 'y': 'Fuel Volume (L)'},
+                                                    markers=True)
+                                        st.plotly_chart(fig, use_container_width=True)
+                            except:
+                                st.info("Could not create time series chart")
+                        
+                        else:
+                            # Generic summary chart
+                            if vol_col and amt_col:
+                                summary_data = {
+                                    'Metric': ['Fuel Volume', 'Purchase Amount'],
+                                    'Value': [df[vol_col].sum(), df[amt_col].sum()/1000]  # Amount in thousands for scale
+                                }
+                                summary_df = pd.DataFrame(summary_data)
+                                fig = px.bar(summary_df, x='Metric', y='Value', 
+                                           title="Overall Summary",
+                                           color='Metric',
+                                           color_discrete_sequence=px.colors.sequential.Sunset)
                                 st.plotly_chart(fig, use_container_width=True)
+                                
                 except Exception as e:
-                    st.info("No suitable data for visualization")
+                    st.warning(f"⚠️ Chart rendering error: {e}")
 
-                # Summary statistics
-                st.markdown("### 🔍 Summary")
-                col1, col2, col3 = st.columns(3)
-                
-                total_records = len(filtered_df)
-                total_volume = filtered_df[vol_col].sum() if vol_col and vol_col in filtered_df.columns else None
-                total_amount = filtered_df[amt_col].sum() if amt_col and amt_col in filtered_df.columns else None
-                
-                col1.metric("Records", f"{total_records:,}")
-                if total_volume is not None:
-                    col2.metric("Fuel Volume", f"{total_volume:,.0f} L")
-                if total_amount is not None:
-                    col3.metric("Purchase Amount", f"₹{total_amount:,.0f}")
+                # ======================================================
+                # SUMMARY STATISTICS
+                # ======================================================
+                st.markdown("### 🔍 Summary Stats")
+                st.write(f"Total Records: **{len(filtered_df)}**")
 
-                # Save enhanced chat history
-                chat_index = len(st.session_state.chat) - 1
-                st.session_state.analysis_results[chat_index] = {
-                    "metrics": {
-                        "total_records": total_records,
-                        "total_volume": total_volume,
-                        "total_amount": total_amount
-                    },
-                    "query_used": query,
-                    "chart_type": chart
-                }
+                if vol_col and vol_col in filtered_df.columns:
+                    filtered_df[vol_col] = pd.to_numeric(filtered_df[vol_col], errors="coerce")
+                    st.write(f"Total Fuel Volume: **{filtered_df[vol_col].sum():,.2f} L**")
 
-                # Add assistant response to chat
-                response_text = f"{analysis} | Records: {total_records:,}"
-                if total_volume:
-                    response_text += f" | Volume: {total_volume:,.0f}L"
-                if total_amount:
-                    response_text += f" | Amount: ₹{total_amount:,.0f}"
-                
-                st.session_state.chat.append({"role": "assistant", "content": response_text})
+                if amt_col and amt_col in filtered_df.columns:
+                    filtered_df[amt_col] = pd.to_numeric(filtered_df[amt_col], errors="coerce")
+                    st.write(f"Total Amount: **₹{filtered_df[amt_col].sum():,.2f}**")
+
+                # Additional insights
+                if client_col and client_col in filtered_df.columns:
+                    unique_clients = filtered_df[client_col].nunique()
+                    st.write(f"Unique Clients: **{unique_clients}**")
+
+                if vehicle_col and vehicle_col in filtered_df.columns:
+                    unique_vehicles = filtered_df[vehicle_col].nunique()
+                    st.write(f"Unique Vehicles: **{unique_vehicles}**")
+
+                st.session_state.chat.append({"role": "assistant", "content": analysis})
 
             except Exception as e:
-                error_msg = f"Sorry, I encountered an error: {str(e)}. Here's a basic summary of your data."
-                st.error(error_msg)
+                st.error(f"⚠️ Gemini API error: {e}")
+                # Fallback response
+                st.info("🔧 Here's a basic analysis of your data:")
                 
-                # Fallback basic analysis
-                basic_analysis = create_basic_analysis(df, vol_col, amt_col, client_col, vehicle_col)
-                st.session_state.chat.append({"role": "assistant", "content": f"⚠️ {error_msg} {basic_analysis}"})
-
-    st.experimental_rerun()
-
-# ======================================================
-# 📊 ADDITIONAL AUTO-VISUALIZATIONS
-# ======================================================
-if len(st.session_state.chat) == 0:
-    st.markdown("<div class='section-header'>🚀 Quick Insights</div>", unsafe_allow_html=True)
-    
-    col1, col2 = st.columns(2)
-    
-    with col1:
-        if vehicle_col and vol_col:
-            try:
-                top_vehicles = df.groupby(vehicle_col)[vol_col].sum().nlargest(10)
-                if len(top_vehicles) > 0:
-                    fig = px.bar(top_vehicles, title="🚛 Top Vehicles by Fuel Consumption",
-                               labels={'value': 'Total Fuel (L)', 'index': 'Vehicle'},
-                               color=top_vehicles.values)
-                    st.plotly_chart(fig, use_container_width=True)
-            except:
-                pass
-    
-    with col2:
-        if client_col and amt_col:
-            try:
-                top_clients = df.groupby(client_col)[amt_col].sum().nlargest(10)
-                if len(top_clients) > 0:
-                    fig = px.pie(top_clients, names=top_clients.index, values=top_clients.values,
-                               title="🏢 Client Spending Distribution")
-                    st.plotly_chart(fig, use_container_width=True)
-            except:
-                pass
-
-st.markdown("---")
-st.markdown("*Kalaivani Transports Analytics • Powered by AI*")
+                if vol_col and amt_col:
+                    col1, col2 = st.columns(2)
+                    with col1:
+                        st.metric("Total Fuel Volume", f"{df[vol_col].sum():,.2f} L")
+                    with col2:
+                        st.metric("Total Purchase Amount", f"₹{df[amt_col].sum():,.2f}")
+                
+                st.dataframe(df.head(10), use_container_width=True)
